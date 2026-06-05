@@ -197,7 +197,7 @@ def write_csv(rows, path="contacts.csv"):
         writer.writerows(rows)
 
 
-def print_summary(rows):
+def print_summary(rows, path="contacts.csv"):
     """Print a short, readable summary to the screen."""
     print(f"\nPulled {len(rows)} contact(s) from HubSpot:\n")
     for row in rows:
@@ -205,7 +205,7 @@ def print_summary(rows):
         email = row["email"] or "(no email)"
         companies = row["company_names"] or "(no companies)"
         print(f"  - {name}  |  {email}  |  companies: {companies}")
-    print(f"\nSaved {len(rows)} row(s) to contacts.csv\n")
+    print(f"\nSaved {len(rows)} row(s) to {path}\n")
 
 
 # --- Configuration ----------------------------------------------------------
