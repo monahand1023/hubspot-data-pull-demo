@@ -5,6 +5,7 @@
 
 # Pulled data — never commit real records
 *.csv
+*.db
 
 # Python
 __pycache__/

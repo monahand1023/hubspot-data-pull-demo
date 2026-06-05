@@ -6,6 +6,7 @@ bottom to see the overall flow, then read the helpers above it.
 
 import csv
 import os
+import sqlite3
 import sys
 import time
 
@@ -18,6 +19,7 @@ MAX_CONTACTS = 100  # Raise or remove this to pull more (see README).
 
 # The columns we write to contacts.csv, in order.
 FIELDNAMES = [
+    "contact_id",
     "first_name",
     "last_name",
     "email",
@@ -177,6 +179,7 @@ def map_contact(contact, companies_by_id):
         primary_company_domain = (first_company.get("properties", {}).get("domain") or "").strip()
 
     return {
+        "contact_id": str(contact.get("id") or ""),
         "first_name": (props.get("firstname") or "").strip(),
         "last_name": (props.get("lastname") or "").strip(),
         "email": (props.get("email") or "").strip(),
@@ -197,7 +200,50 @@ def write_csv(rows, path="contacts.csv"):
         writer.writerows(rows)
 
 
-def print_summary(rows, path="contacts.csv"):
+# --- Saving to a database ---------------------------------------------------
+
+def _sqlite_column_type(field):
+    """The SQLite column declaration for one FIELDNAMES entry."""
+    if field == "contact_id":
+        return "TEXT PRIMARY KEY"
+    if field == "company_count":
+        return "INTEGER"
+    return "TEXT"
+
+
+def write_sqlite(rows, path="contacts.db"):
+    """Upsert the mapped rows into a local SQLite database.
+
+    Creates contacts.db (and a `contacts` table whose columns come from
+    FIELDNAMES) if they don't exist yet, then inserts each row — updating any
+    contact we've seen before, matched on contact_id. Nothing is ever dropped,
+    so the database accumulates everyone you have ever pulled. Compare this with
+    contacts.csv, which is a fresh snapshot of only the latest run.
+    """
+    columns_sql = ", ".join(
+        f"{field} {_sqlite_column_type(field)}" for field in FIELDNAMES
+    )
+    placeholders = ", ".join("?" for _ in FIELDNAMES)
+    updates_sql = ", ".join(
+        f"{field}=excluded.{field}" for field in FIELDNAMES if field != "contact_id"
+    )
+    insert_sql = (
+        f"INSERT INTO contacts ({', '.join(FIELDNAMES)}) VALUES ({placeholders}) "
+        f"ON CONFLICT(contact_id) DO UPDATE SET {updates_sql}"
+    )
+
+    connection = sqlite3.connect(path)
+    try:
+        connection.execute(f"CREATE TABLE IF NOT EXISTS contacts ({columns_sql})")
+        connection.executemany(
+            insert_sql, [[row[field] for field in FIELDNAMES] for row in rows]
+        )
+        connection.commit()
+    finally:
+        connection.close()
+
+
+def print_summary(rows, csv_path="contacts.csv", db_path="contacts.db"):
     """Print a short, readable summary to the screen."""
     print(f"\nPulled {len(rows)} contact(s) from HubSpot:\n")
     for row in rows:
@@ -205,7 +251,7 @@ def print_summary(rows, path="contacts.csv"):
         email = row["email"] or "(no email)"
         companies = row["company_names"] or "(no companies)"
         print(f"  - {name}  |  {email}  |  companies: {companies}")
-    print(f"\nSaved {len(rows)} row(s) to {path}\n")
+    print(f"\nSaved {len(rows)} row(s) to {csv_path} and {db_path}\n")
 
 
 # --- Configuration ----------------------------------------------------------
@@ -241,6 +287,7 @@ def main():
 
         rows = [map_contact(contact, companies_by_id) for contact in contacts]
         write_csv(rows)
+        write_sqlite(rows)
         print_summary(rows)
     except HubSpotError as error:
         print(f"\n{error}\n")
