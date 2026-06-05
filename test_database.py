@@ -66,3 +66,13 @@ def test_empty_pull_still_creates_table(tmp_path):
     write_sqlite([], db)
 
     assert _read_all(db) == []  # table exists, no rows
+
+
+def test_print_summary_mentions_both_outputs(capsys):
+    from pull_contacts import print_summary
+
+    print_summary([], "contacts.csv", "contacts.db")
+
+    out = capsys.readouterr().out
+    assert "contacts.csv" in out
+    assert "contacts.db" in out

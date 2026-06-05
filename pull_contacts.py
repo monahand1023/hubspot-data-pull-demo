@@ -243,7 +243,7 @@ def write_sqlite(rows, path="contacts.db"):
         connection.close()
 
 
-def print_summary(rows, path="contacts.csv"):
+def print_summary(rows, csv_path="contacts.csv", db_path="contacts.db"):
     """Print a short, readable summary to the screen."""
     print(f"\nPulled {len(rows)} contact(s) from HubSpot:\n")
     for row in rows:
@@ -251,7 +251,7 @@ def print_summary(rows, path="contacts.csv"):
         email = row["email"] or "(no email)"
         companies = row["company_names"] or "(no companies)"
         print(f"  - {name}  |  {email}  |  companies: {companies}")
-    print(f"\nSaved {len(rows)} row(s) to {path}\n")
+    print(f"\nSaved {len(rows)} row(s) to {csv_path} and {db_path}\n")
 
 
 # --- Configuration ----------------------------------------------------------
@@ -287,6 +287,7 @@ def main():
 
         rows = [map_contact(contact, companies_by_id) for contact in contacts]
         write_csv(rows)
+        write_sqlite(rows)
         print_summary(rows)
     except HubSpotError as error:
         print(f"\n{error}\n")
