@@ -90,6 +90,57 @@ def _request(method, url, token, *, params=None, json=None, max_retries=3):
     )
 
 
+def list_contacts(token, max_contacts=MAX_CONTACTS):
+    """Return up to `max_contacts` contacts, paging through HubSpot as needed."""
+    contacts = []
+    after = None
+
+    while len(contacts) < max_contacts:
+        params = {
+            "limit": min(100, max_contacts - len(contacts)),
+            "properties": "firstname,lastname,email,phone",
+        }
+        if after:
+            params["after"] = after
+
+        data = _request(
+            "GET", f"{HUBSPOT_API_BASE}/crm/v3/objects/contacts", token, params=params
+        )
+        contacts.extend(data.get("results", []))
+
+        after = data.get("paging", {}).get("next", {}).get("after")
+        if not after:
+            break
+
+    return contacts[:max_contacts]
+
+
+def get_company_ids_for_contact(token, contact_id):
+    """Return the IDs of companies associated with one contact."""
+    url = f"{HUBSPOT_API_BASE}/crm/v4/objects/contacts/{contact_id}/associations/companies"
+    data = _request("GET", url, token)
+    return [str(result["toObjectId"]) for result in data.get("results", [])]
+
+
+def batch_read_companies(token, company_ids):
+    """Fetch many companies at once. Returns {company_id: company_record}."""
+    companies_by_id = {}
+    unique_ids = sorted(set(company_ids))
+
+    for start in range(0, len(unique_ids), 100):
+        batch = unique_ids[start:start + 100]
+        data = _request(
+            "POST",
+            f"{HUBSPOT_API_BASE}/crm/v3/objects/companies/batch/read",
+            token,
+            json={"properties": ["name", "domain"], "inputs": [{"id": cid} for cid in batch]},
+        )
+        for company in data.get("results", []):
+            companies_by_id[str(company["id"])] = company
+
+    return companies_by_id
+
+
 # --- Turning raw HubSpot data into clean rows -------------------------------
 
 def map_contact(contact, companies_by_id):
