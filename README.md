@@ -38,12 +38,16 @@ flowchart LR
 Example of what you'll see when it runs:
 
 ```
+Fetching contacts from HubSpot...
+Found 2 contact(s). Fetching their companies...
+
 Pulled 2 contact(s) from HubSpot:
 
   - Ada Lovelace  |  ada@example.com  |  companies: Analytical Engines; Difference Co
   - Grace Hopper  |  grace@example.com  |  companies: (no companies)
 
-Saved 2 row(s) to contacts.csv and contacts.db
+Saved 2 row(s) to contacts.csv.
+contacts.db now holds 2 contact(s) total (2 from this run).
 ```
 
 ## What you need
@@ -170,6 +174,16 @@ app to click around.
 > the existing `contacts.db` keeps its old shape. Delete `contacts.db` and run the
 > script again to rebuild it with the new columns.
 
+**See insights from the data:** once you've run the pull at least once, run
+
+```bash
+python report.py
+```
+
+to print a few example summaries (how many contacts, top company domains, the
+most-connected people). Open `report.py` and edit the queries — or ask your AI
+assistant to add your own.
+
 ## How it works
 
 You don't need to understand the code to use it — but if you're curious, here's
@@ -217,6 +231,23 @@ See the [HubSpot CRM API docs](https://developers.hubspot.com/docs/api/crm/under
 - **Never commit or share your `.env` file or token.** This repo already ignores
   `.env`, `contacts.csv`, and `contacts.db` for you.
 - This demo only reads data. It does not create, change, or delete anything.
+
+## What's tested (and what isn't yet)
+
+This is a proof-of-concept. The automated tests (`python -m pytest`) cover:
+
+- **`map_contact`** — turning raw HubSpot data into clean rows.
+- **`write_sqlite`** — creating the table and upserting/accumulating rows.
+- **The HubSpot API helpers** — paging, associations, batch reads, and the
+  401 / 403 / 429 error handling — using *faked* HTTP responses, so no account
+  is needed.
+- **`report.py`** — the summary queries.
+
+What has **not** been run yet is the whole thing against a real HubSpot account,
+end-to-end — that needs a real token. So treat the API code as "this is how you'd
+build it," and do one live run (Steps 1–5 above) to confirm it works against your
+actual data before relying on it. If something there needs adjusting, the faked
+tests in `test_api.py` are the place to encode what you learn.
 
 ## Running the tests (optional)
 
