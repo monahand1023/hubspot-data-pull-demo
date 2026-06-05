@@ -6,6 +6,34 @@ the **companies** each contact is linked to, prints a summary, and saves a
 
 It only **reads** data. It never changes anything in your HubSpot account.
 
+> **Who this is for:** anyone — no coding experience required. If you're building
+> with an AI assistant ("vibe coding"), this is a clean, safe starting point you
+> can copy, run, and change.
+
+```mermaid
+flowchart LR
+    you(["👤 You run the script"]) --> script["pull_contacts.py"]
+    script -->|"asks for your contacts<br/>and their companies"| hub[("Your HubSpot<br/>account")]
+    hub -->|"sends the data back"| script
+    script --> csv[/"contacts.csv"/]
+    csv --> sheet(["📊 Open in Excel<br/>or Google Sheets"])
+```
+
+<details>
+<summary><strong>New here? The words you'll see, in plain English</strong></summary>
+
+- **Token** — a long secret password that lets this script read your HubSpot
+  data. Treat it like a password: never share it or post it online.
+- **Scope** — a permission switch inside HubSpot. "Read contacts" and "read
+  companies" are the two scopes this script needs.
+- **Terminal** — the text window where you type commands (Terminal on a Mac,
+  PowerShell on Windows).
+- **Virtual environment (`venv`)** — a private folder that holds this project's
+  Python packages, so they don't clash with anything else on your computer.
+- **CSV** — a plain spreadsheet file. Excel and Google Sheets open it directly.
+
+</details>
+
 Example of what you'll see when it runs:
 
 ```
@@ -22,6 +50,15 @@ Saved 2 row(s) to contacts.csv
 - A HubSpot account (a free one works).
 - Python 3 installed. Check by running `python3 --version`. If it's missing,
   download it from [python.org](https://www.python.org/downloads/).
+
+## Setup — five quick steps
+
+Here's the whole journey before we dig into the details:
+
+```mermaid
+flowchart LR
+    A["1. Get a<br/>HubSpot token"] --> B["2. Download<br/>this code"] --> C["3. Install<br/>packages"] --> D["4. Add your<br/>token"] --> E["5. Run it 🎉"]
+```
 
 ## Step 1 — Get a HubSpot token
 
@@ -108,6 +145,22 @@ name(s), and the primary company's domain.
 If your HubSpot account doesn't have any contacts yet, the script still finishes
 successfully — you'll just see `Pulled 0 contact(s)` and a CSV with only its
 header row. That's normal, not an error.
+
+## How it works
+
+You don't need to understand the code to use it — but if you're curious, here's
+what the script does behind the scenes:
+
+```mermaid
+flowchart TD
+    A["1. List your contacts<br/><i>name, email, phone</i>"] --> B["2. For each contact, find<br/>which companies it's linked to"]
+    B --> C["3. Look up all those companies<br/>in one batch <i>(name + website)</i>"]
+    C --> D["4. Combine everything into clean rows"]
+    D --> E[/"contacts.csv"/]
+```
+
+To read the code itself, open `pull_contacts.py` and start at `main()` near the
+bottom — each section is commented in plain English.
 
 ## Vibe-coding it further
 
