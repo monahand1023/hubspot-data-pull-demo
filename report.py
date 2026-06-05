@@ -84,7 +84,7 @@ def main(path="contacts.db"):
     try:
         report = build_report(path)
     except sqlite3.OperationalError:
-        print(f"{path} has no contacts yet. Run 'python pull_contacts.py' first.")
+        print(f"{path} exists but has no contacts table yet. Run 'python pull_contacts.py' first.")
         sys.exit(1)
     print_report(report)
 

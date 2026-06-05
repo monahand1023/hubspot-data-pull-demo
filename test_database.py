@@ -93,4 +93,4 @@ def test_print_summary_reports_db_total(capsys):
 
     out = capsys.readouterr().out
     assert "57" in out               # DB total shown
-    assert "2 from this run" in out  # current pull count shown
+    assert "2 pulled this run" in out  # current pull count shown
