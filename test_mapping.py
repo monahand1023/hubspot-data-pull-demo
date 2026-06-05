@@ -61,3 +61,20 @@ def test_handles_missing_fields_gracefully():
     assert row["company_count"] == 0
     assert row["company_names"] == ""
     assert row["primary_company_domain"] == ""
+
+
+def test_company_id_not_in_companies_by_id_is_skipped():
+    contact = {
+        "id": "4",
+        "properties": {"firstname": "Alan", "lastname": "Turing", "email": "alan@example.com", "phone": ""},
+        "company_ids": ["201", "202"],  # 201 is missing from companies_by_id
+    }
+    companies_by_id = {
+        "202": {"id": "202", "properties": {"name": "Bombe Ltd", "domain": "bombe.example"}},
+    }
+
+    row = map_contact(contact, companies_by_id)
+
+    assert row["company_count"] == 2  # counts linked ids, even the missing one
+    assert row["company_names"] == "Bombe Ltd"  # the missing company contributes no name
+    assert row["primary_company_domain"] == ""  # first id (201) is missing -> no domain

@@ -47,6 +47,8 @@ def map_contact(contact, companies_by_id):
         if name:
             names.append(name)
 
+    # By design we report only the FIRST linked company's domain. If that
+    # company has no domain, this stays blank — we don't fall through to others.
     primary_company_domain = ""
     if company_ids:
         first_company = companies_by_id.get(company_ids[0], {})
