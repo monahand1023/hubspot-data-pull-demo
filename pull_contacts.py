@@ -261,7 +261,7 @@ def print_summary(rows, csv_path="contacts.csv", db_path="contacts.db", db_total
     else:
         print(
             f"{db_path} now holds {db_total} contact(s) total "
-            f"({len(rows)} from this run).\n"
+            f"({len(rows)} pulled this run).\n"
         )
 
 
