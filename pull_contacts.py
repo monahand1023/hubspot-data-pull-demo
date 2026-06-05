@@ -6,6 +6,7 @@ bottom to see the overall flow, then read the helpers above it.
 
 import csv
 import os
+import sqlite3
 import sys
 import time
 
@@ -197,6 +198,49 @@ def write_csv(rows, path="contacts.csv"):
         writer = csv.DictWriter(handle, fieldnames=FIELDNAMES)
         writer.writeheader()
         writer.writerows(rows)
+
+
+# --- Saving to a database ---------------------------------------------------
+
+def _sqlite_column_type(field):
+    """The SQLite column declaration for one FIELDNAMES entry."""
+    if field == "contact_id":
+        return "TEXT PRIMARY KEY"
+    if field == "company_count":
+        return "INTEGER"
+    return "TEXT"
+
+
+def write_sqlite(rows, path="contacts.db"):
+    """Upsert the mapped rows into a local SQLite database.
+
+    Creates contacts.db (and a `contacts` table whose columns come from
+    FIELDNAMES) if they don't exist yet, then inserts each row — updating any
+    contact we've seen before, matched on contact_id. Nothing is ever dropped,
+    so the database accumulates everyone you have ever pulled. Compare this with
+    contacts.csv, which is a fresh snapshot of only the latest run.
+    """
+    columns_sql = ", ".join(
+        f"{field} {_sqlite_column_type(field)}" for field in FIELDNAMES
+    )
+    placeholders = ", ".join("?" for _ in FIELDNAMES)
+    updates_sql = ", ".join(
+        f"{field}=excluded.{field}" for field in FIELDNAMES if field != "contact_id"
+    )
+    insert_sql = (
+        f"INSERT INTO contacts ({', '.join(FIELDNAMES)}) VALUES ({placeholders}) "
+        f"ON CONFLICT(contact_id) DO UPDATE SET {updates_sql}"
+    )
+
+    connection = sqlite3.connect(path)
+    try:
+        connection.execute(f"CREATE TABLE IF NOT EXISTS contacts ({columns_sql})")
+        connection.executemany(
+            insert_sql, [[row[field] for field in FIELDNAMES] for row in rows]
+        )
+        connection.commit()
+    finally:
+        connection.close()
 
 
 def print_summary(rows, path="contacts.csv"):
