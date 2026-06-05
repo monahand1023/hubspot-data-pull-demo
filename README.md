@@ -41,7 +41,13 @@ unzip it. (Or, if you know git: `git clone <this repo url>`.)
 
 Open a terminal **inside** the unzipped folder.
 
+*On Windows: open the folder in File Explorer, click the address bar, type
+`powershell`, and press Enter — that opens a terminal already in the folder.*
+
 ## Step 3 — Install Python packages
+
+This creates an isolated "virtual environment" (a folder named `venv`) and
+installs the two small packages the script needs.
 
 **macOS / Linux:**
 
@@ -53,11 +59,25 @@ pip install -r requirements.txt
 
 **Windows (PowerShell):**
 
+If this is your first time running a Python script in PowerShell, run this once
+to allow activation scripts (it's the standard, safe setting):
+
+```powershell
+Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
+```
+
+Then:
+
 ```powershell
 python -m venv venv
 venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 ```
+
+> **Heads-up:** activating the environment only lasts for the current terminal
+> window. Each time you open a new terminal, re-run the `activate` line above
+> before running the script. Once the environment is active, `python` already
+> points to the right version (no need to type `python3`).
 
 ## Step 4 — Add your token
 
@@ -74,12 +94,20 @@ HUBSPOT_TOKEN=your-real-token-goes-here
 
 ## Step 5 — Run it
 
+Make sure the environment is active (Step 3), then:
+
 ```bash
 python pull_contacts.py
 ```
 
 You'll see a summary printed on screen, and a new `contacts.csv` file in the
-folder. Open it in Excel or Google Sheets.
+folder. Open it in Excel or Google Sheets. The CSV has a column for each of:
+first name, last name, email, phone, number of associated companies, company
+name(s), and the primary company's domain.
+
+If your HubSpot account doesn't have any contacts yet, the script still finishes
+successfully — you'll just see `Pulled 0 contact(s)` and a CSV with only its
+header row. That's normal, not an error.
 
 ## Vibe-coding it further
 
@@ -90,6 +118,9 @@ things like:
 - "Change this to pull **deals** instead of companies."
 - "Also include the contact's `lifecyclestage` field."
 - "Only keep contacts that have at least one company."
+
+By default the script pulls at most 100 contacts so the first run is quick. To
+pull more, change `MAX_CONTACTS = 100` near the top of `pull_contacts.py`.
 
 HubSpot has many object types (contacts, companies, deals, tickets, and more).
 See the [HubSpot CRM API docs](https://developers.hubspot.com/docs/api/crm/understanding-the-crm).
