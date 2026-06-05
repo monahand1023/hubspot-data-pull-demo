@@ -56,8 +56,13 @@ def _request(method, url, token, *, params=None, json=None, max_retries=3):
             raise HubSpotError(f"Could not reach HubSpot: {error}") from error
 
         if response.status_code == 429:
-            wait_seconds = int(response.headers.get("Retry-After", "1") or "1")
-            time.sleep(max(wait_seconds, 1))
+            # Retry-After is usually a number of seconds, but can be missing,
+            # empty, or even a date. Fall back to a safe 1-second wait.
+            try:
+                wait_seconds = max(int(response.headers.get("Retry-After", "1") or "1"), 1)
+            except ValueError:
+                wait_seconds = 1
+            time.sleep(wait_seconds)
             continue
 
         if response.status_code == 401:
