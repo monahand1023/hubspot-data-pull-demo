@@ -20,6 +20,7 @@ def test_maps_contact_with_two_companies():
     row = map_contact(contact, companies_by_id)
 
     assert row == {
+        "contact_id": "1",
         "first_name": "Ada",
         "last_name": "Lovelace",
         "email": "ada@example.com",

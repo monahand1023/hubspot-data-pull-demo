@@ -18,6 +18,7 @@ MAX_CONTACTS = 100  # Raise or remove this to pull more (see README).
 
 # The columns we write to contacts.csv, in order.
 FIELDNAMES = [
+    "contact_id",
     "first_name",
     "last_name",
     "email",
@@ -177,6 +178,7 @@ def map_contact(contact, companies_by_id):
         primary_company_domain = (first_company.get("properties", {}).get("domain") or "").strip()
 
     return {
+        "contact_id": str(contact.get("id") or ""),
         "first_name": (props.get("firstname") or "").strip(),
         "last_name": (props.get("lastname") or "").strip(),
         "email": (props.get("email") or "").strip(),
