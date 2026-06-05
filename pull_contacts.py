@@ -185,3 +185,67 @@ def map_contact(contact, companies_by_id):
         "company_names": "; ".join(names),
         "primary_company_domain": primary_company_domain,
     }
+
+
+# --- Showing and saving the results -----------------------------------------
+
+def write_csv(rows, path="contacts.csv"):
+    """Write the mapped rows to a CSV file."""
+    with open(path, "w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=FIELDNAMES)
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def print_summary(rows):
+    """Print a short, readable summary to the screen."""
+    print(f"\nPulled {len(rows)} contact(s) from HubSpot:\n")
+    for row in rows:
+        name = f"{row['first_name']} {row['last_name']}".strip() or "(no name)"
+        email = row["email"] or "(no email)"
+        companies = row["company_names"] or "(no companies)"
+        print(f"  - {name}  |  {email}  |  companies: {companies}")
+    print(f"\nSaved {len(rows)} row(s) to contacts.csv\n")
+
+
+# --- Configuration ----------------------------------------------------------
+
+def load_token():
+    """Load the HubSpot token from a local .env file (or the environment)."""
+    load_dotenv()
+    return os.environ.get("HUBSPOT_TOKEN", "").strip()
+
+
+# --- The overall flow -------------------------------------------------------
+
+def main():
+    token = load_token()
+    if not token or token == "paste-your-private-app-token-here":
+        print("No HUBSPOT_TOKEN found.")
+        print("Copy .env.example to .env and paste your Private App token.")
+        print("See the README, Steps 1 and 4.")
+        sys.exit(1)
+
+    try:
+        print("Fetching contacts from HubSpot...")
+        contacts = list_contacts(token)
+        print(f"Found {len(contacts)} contact(s). Fetching their companies...")
+
+        all_company_ids = []
+        for contact in contacts:
+            company_ids = get_company_ids_for_contact(token, contact["id"])
+            contact["company_ids"] = company_ids
+            all_company_ids.extend(company_ids)
+
+        companies_by_id = batch_read_companies(token, all_company_ids) if all_company_ids else {}
+
+        rows = [map_contact(contact, companies_by_id) for contact in contacts]
+        write_csv(rows)
+        print_summary(rows)
+    except HubSpotError as error:
+        print(f"\n{error}\n")
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()
