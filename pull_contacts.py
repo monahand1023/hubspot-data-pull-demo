@@ -28,6 +28,63 @@ FIELDNAMES = [
 ]
 
 
+# --- Talking to HubSpot -----------------------------------------------------
+
+class HubSpotError(Exception):
+    """A problem we can explain to a human (bad token, missing scope, etc.)."""
+
+
+def _headers(token):
+    return {
+        "Authorization": f"Bearer {token}",
+        "Content-Type": "application/json",
+    }
+
+
+def _request(method, url, token, *, params=None, json=None, max_retries=3):
+    """Make one HubSpot API call and return the parsed JSON.
+
+    Translates the common failures into plain-English HubSpotError messages
+    and retries automatically when HubSpot asks us to slow down (HTTP 429).
+    """
+    for _ in range(max_retries):
+        try:
+            response = requests.request(
+                method, url, headers=_headers(token), params=params, json=json, timeout=30
+            )
+        except requests.RequestException as error:
+            raise HubSpotError(f"Could not reach HubSpot: {error}") from error
+
+        if response.status_code == 429:
+            wait_seconds = int(response.headers.get("Retry-After", "1") or "1")
+            time.sleep(max(wait_seconds, 1))
+            continue
+
+        if response.status_code == 401:
+            raise HubSpotError(
+                "HubSpot rejected your token (401). Recreate your Private App "
+                "token and update .env — see README, Step 1."
+            )
+
+        if response.status_code == 403:
+            raise HubSpotError(
+                "Your Private App is missing a scope (403). Add "
+                "'crm.objects.contacts.read' and 'crm.objects.companies.read', "
+                "then run it again."
+            )
+
+        if not response.ok:
+            raise HubSpotError(
+                f"HubSpot returned an error ({response.status_code}): {response.text[:200]}"
+            )
+
+        return response.json()
+
+    raise HubSpotError(
+        "HubSpot is rate-limiting this script (429). Wait a minute and try again."
+    )
+
+
 # --- Turning raw HubSpot data into clean rows -------------------------------
 
 def map_contact(contact, companies_by_id):
