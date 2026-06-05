@@ -1,0 +1,63 @@
+from pull_contacts import map_contact
+
+
+def test_maps_contact_with_two_companies():
+    contact = {
+        "id": "1",
+        "properties": {
+            "firstname": "Ada",
+            "lastname": "Lovelace",
+            "email": "ada@example.com",
+            "phone": "+1 555 0100",
+        },
+        "company_ids": ["101", "102"],
+    }
+    companies_by_id = {
+        "101": {"id": "101", "properties": {"name": "Analytical Engines", "domain": "analytical.example"}},
+        "102": {"id": "102", "properties": {"name": "Difference Co", "domain": "difference.example"}},
+    }
+
+    row = map_contact(contact, companies_by_id)
+
+    assert row == {
+        "first_name": "Ada",
+        "last_name": "Lovelace",
+        "email": "ada@example.com",
+        "phone": "+1 555 0100",
+        "company_count": 2,
+        "company_names": "Analytical Engines; Difference Co",
+        "primary_company_domain": "analytical.example",
+    }
+
+
+def test_contact_with_no_companies():
+    contact = {
+        "id": "2",
+        "properties": {
+            "firstname": "Grace",
+            "lastname": "Hopper",
+            "email": "grace@example.com",
+            "phone": "",
+        },
+        "company_ids": [],
+    }
+
+    row = map_contact(contact, {})
+
+    assert row["company_count"] == 0
+    assert row["company_names"] == ""
+    assert row["primary_company_domain"] == ""
+
+
+def test_handles_missing_fields_gracefully():
+    contact = {"id": "3", "properties": {}}  # no names, no company_ids key
+
+    row = map_contact(contact, {})
+
+    assert row["first_name"] == ""
+    assert row["last_name"] == ""
+    assert row["email"] == ""
+    assert row["phone"] == ""
+    assert row["company_count"] == 0
+    assert row["company_names"] == ""
+    assert row["primary_company_domain"] == ""
