@@ -64,6 +64,11 @@ def test_handles_missing_fields_gracefully():
     assert row["primary_company_domain"] == ""
 
 
+def test_contact_id_defaults_to_empty_when_id_missing():
+    row = map_contact({"properties": {}}, {})  # no "id" key at all
+    assert row["contact_id"] == ""
+
+
 def test_company_id_not_in_companies_by_id_is_skipped():
     contact = {
         "id": "4",
