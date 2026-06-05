@@ -63,7 +63,7 @@ def test_accumulates_new_contacts_across_runs(tmp_path):
 
 def test_empty_pull_still_creates_table(tmp_path):
     db = tmp_path / "t.db"
-    write_sqlite([], db)
+    assert write_sqlite([], db) == 0  # empty pull -> zero total
 
     assert _read_all(db) == []  # table exists, no rows
 
@@ -76,3 +76,21 @@ def test_print_summary_mentions_both_outputs(capsys):
     out = capsys.readouterr().out
     assert "contacts.csv" in out
     assert "contacts.db" in out
+    assert "Upserted" in out  # fallback wording when db_total is omitted
+
+
+def test_write_sqlite_returns_total_row_count(tmp_path):
+    db = tmp_path / "t.db"
+    assert write_sqlite([_row("1"), _row("2")], db) == 2          # two new rows
+    assert write_sqlite([_row("1", email="changed@example.com")], db) == 2  # upsert, no growth
+    assert write_sqlite([_row("3")], db) == 3                     # one more added
+
+
+def test_print_summary_reports_db_total(capsys):
+    from pull_contacts import print_summary
+
+    print_summary([_row("1"), _row("2")], "contacts.csv", "contacts.db", db_total=57)
+
+    out = capsys.readouterr().out
+    assert "57" in out               # DB total shown
+    assert "2 from this run" in out  # current pull count shown

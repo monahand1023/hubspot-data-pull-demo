@@ -31,6 +31,9 @@ pip install -r requirements.txt
 # Run the script (needs a valid token in .env — see README Step 1 & 4)
 python pull_contacts.py
 
+# Explore the pulled data (reads contacts.db; run pull_contacts.py first)
+python report.py
+
 # Tests (pytest is NOT in requirements.txt — install it separately)
 pip install pytest
 python -m pytest -v
@@ -75,6 +78,17 @@ Key things that span multiple functions:
   rows from `map_contact`. Because the table is created once with
   `CREATE TABLE IF NOT EXISTS`, changing `FIELDNAMES` later does not migrate an
   existing `contacts.db` — delete the file and re-run to rebuild it.
+  `write_sqlite` returns the total number of rows now in the table, which `main`
+  passes to `print_summary` so the summary distinguishes the accumulating DB
+  total from the per-run CSV count.
+- **`report.py` is a separate, read-only reader.** It opens `contacts.db` and prints
+  example aggregate queries (`build_report` returns a dict; `print_report`/`main` display
+  it). It deliberately lives outside `pull_contacts.py` to keep the pull script focused.
+- **Tests, and the one gap.** `test_mapping.py` (map_contact), `test_database.py`
+  (write_sqlite + summary), `test_report.py` (report queries), and `test_api.py` (the
+  network helpers, with `requests.request` and `time.sleep` monkeypatched — no live
+  account needed). The live HubSpot path has **not** been exercised end-to-end against a
+  real token yet; treat the API code as reference until validated with a real run.
 - **All HTTP goes through `_request`.** It centralizes auth headers, the 30s timeout, 429
   retry/back-off, and translation of 401/403/other failures into plain-English
   `HubSpotError` messages. `main()` catches `HubSpotError` and prints it. Reuse `_request`
