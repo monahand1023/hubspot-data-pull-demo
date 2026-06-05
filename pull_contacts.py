@@ -219,6 +219,8 @@ def write_sqlite(rows, path="contacts.db"):
     contact we've seen before, matched on contact_id. Nothing is ever dropped,
     so the database accumulates everyone you have ever pulled. Compare this with
     contacts.csv, which is a fresh snapshot of only the latest run.
+
+    Returns the total number of contacts now stored in the database.
     """
     columns_sql = ", ".join(
         f"{field} {_sqlite_column_type(field)}" for field in FIELDNAMES
@@ -239,11 +241,13 @@ def write_sqlite(rows, path="contacts.db"):
             insert_sql, [[row[field] for field in FIELDNAMES] for row in rows]
         )
         connection.commit()
+        total = connection.execute("SELECT COUNT(*) FROM contacts").fetchone()[0]
     finally:
         connection.close()
+    return total
 
 
-def print_summary(rows, csv_path="contacts.csv", db_path="contacts.db"):
+def print_summary(rows, csv_path="contacts.csv", db_path="contacts.db", db_total=None):
     """Print a short, readable summary to the screen."""
     print(f"\nPulled {len(rows)} contact(s) from HubSpot:\n")
     for row in rows:
@@ -251,7 +255,14 @@ def print_summary(rows, csv_path="contacts.csv", db_path="contacts.db"):
         email = row["email"] or "(no email)"
         companies = row["company_names"] or "(no companies)"
         print(f"  - {name}  |  {email}  |  companies: {companies}")
-    print(f"\nSaved {len(rows)} row(s) to {csv_path} and {db_path}\n")
+    print(f"\nSaved {len(rows)} row(s) to {csv_path}.")
+    if db_total is None:
+        print(f"Upserted {len(rows)} row(s) into {db_path}.\n")
+    else:
+        print(
+            f"{db_path} now holds {db_total} contact(s) total "
+            f"({len(rows)} from this run).\n"
+        )
 
 
 # --- Configuration ----------------------------------------------------------
@@ -287,8 +298,8 @@ def main():
 
         rows = [map_contact(contact, companies_by_id) for contact in contacts]
         write_csv(rows)
-        write_sqlite(rows)
-        print_summary(rows)
+        db_total = write_sqlite(rows)
+        print_summary(rows, db_total=db_total)
     except HubSpotError as error:
         print(f"\n{error}\n")
         sys.exit(1)
