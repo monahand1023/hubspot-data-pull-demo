@@ -116,10 +116,18 @@ def list_contacts(token, max_contacts=MAX_CONTACTS):
 
 
 def get_company_ids_for_contact(token, contact_id):
-    """Return the IDs of companies associated with one contact."""
+    """Return the IDs of companies associated with one contact.
+
+    Note: this makes one API call per contact. For much larger pulls you
+    could switch to HubSpot's batch-associations endpoint instead.
+    """
     url = f"{HUBSPOT_API_BASE}/crm/v4/objects/contacts/{contact_id}/associations/companies"
     data = _request("GET", url, token)
-    return [str(result["toObjectId"]) for result in data.get("results", [])]
+    return [
+        str(result["toObjectId"])
+        for result in data.get("results", [])
+        if result.get("toObjectId") is not None
+    ]
 
 
 def batch_read_companies(token, company_ids):
@@ -136,7 +144,8 @@ def batch_read_companies(token, company_ids):
             json={"properties": ["name", "domain"], "inputs": [{"id": cid} for cid in batch]},
         )
         for company in data.get("results", []):
-            companies_by_id[str(company["id"])] = company
+            if company.get("id") is not None:
+                companies_by_id[str(company["id"])] = company
 
     return companies_by_id
 
