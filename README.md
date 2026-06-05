@@ -1,8 +1,9 @@
 # Pull data from HubSpot (Python demo)
 
 A tiny, friendly example that connects to HubSpot, pulls your **contacts** and
-the **companies** each contact is linked to, prints a summary, and saves a
-`contacts.csv` you can open in Excel or Google Sheets.
+the **companies** each contact is linked to, prints a summary, and saves your
+data two ways: a `contacts.csv` you can open in Excel or Google Sheets, and a
+`contacts.db` database that grows a little with every run.
 
 It only **reads** data. It never changes anything in your HubSpot account.
 
@@ -32,6 +33,9 @@ flowchart LR
 - **Virtual environment (`venv`)** — a private folder that holds this project's
   Python packages, so they don't clash with anything else on your computer.
 - **CSV** — a plain spreadsheet file. Excel and Google Sheets open it directly.
+- **Database / SQLite** — a single file (`contacts.db`) that stores your data in
+  tables, like a tidier spreadsheet that remembers more. It grows a little each
+  time you run the script, and free apps like DB Browser for SQLite open it.
 
 </details>
 
