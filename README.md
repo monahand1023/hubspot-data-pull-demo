@@ -16,6 +16,7 @@ flowchart LR
     script -->|"asks for your contacts<br/>and their companies"| hub[("Your HubSpot<br/>account")]
     hub -->|"sends the data back"| script
     script --> csv[/"contacts.csv"/]
+    script --> db[("contacts.db")]
     csv --> sheet(["📊 Open in Excel<br/>or Google Sheets"])
 ```
 
@@ -42,7 +43,7 @@ Pulled 2 contact(s) from HubSpot:
   - Ada Lovelace  |  ada@example.com  |  companies: Analytical Engines; Difference Co
   - Grace Hopper  |  grace@example.com  |  companies: (no companies)
 
-Saved 2 row(s) to contacts.csv
+Saved 2 row(s) to contacts.csv and contacts.db
 ```
 
 ## What you need
@@ -139,12 +140,35 @@ python pull_contacts.py
 
 You'll see a summary printed on screen, and a new `contacts.csv` file in the
 folder. Open it in Excel or Google Sheets. The CSV has a column for each of:
-first name, last name, email, phone, number of associated companies, company
-name(s), and the primary company's domain.
+the HubSpot contact id, first name, last name, email, phone, number of
+associated companies, company name(s), and the primary company's domain.
 
 If your HubSpot account doesn't have any contacts yet, the script still finishes
 successfully — you'll just see `Pulled 0 contact(s)` and a CSV with only its
 header row. That's normal, not an error.
+
+### You also get a database file
+
+Each run writes `contacts.db` next to the CSV — a tiny [SQLite](https://www.sqlite.org/)
+database (SQLite is built into Python, so there's nothing extra to install). Unlike
+the CSV, which is rewritten as a fresh snapshot every run, the database **accumulates**:
+contacts are matched on their HubSpot id, so re-running updates the people it already
+knows and adds new ones, without ever dropping data.
+
+Peek at it from the terminal:
+
+```bash
+sqlite3 contacts.db "SELECT first_name, last_name, email FROM contacts;"
+```
+
+> The `sqlite3` command comes preinstalled on macOS and Linux. On Windows, the easiest way to look inside is the DB Browser app below.
+
+…or open `contacts.db` in the free [DB Browser for SQLite](https://sqlitebrowser.org/)
+app to click around.
+
+> **If you change the CSV columns** (e.g. add a field by editing `FIELDNAMES`):
+> the existing `contacts.db` keeps its old shape. Delete `contacts.db` and run the
+> script again to rebuild it with the new columns.
 
 ## How it works
 
@@ -157,6 +181,7 @@ flowchart TD
     B --> C["3. Look up all those companies<br/>in one batch <i>(name + website)</i>"]
     C --> D["4. Combine everything into clean rows"]
     D --> E[/"contacts.csv"/]
+    D --> F[("contacts.db")]
 ```
 
 To read the code itself, open `pull_contacts.py` and start at `main()` near the
@@ -190,7 +215,7 @@ See the [HubSpot CRM API docs](https://developers.hubspot.com/docs/api/crm/under
 ## Safety notes
 
 - **Never commit or share your `.env` file or token.** This repo already ignores
-  `.env` and `contacts.csv` for you.
+  `.env`, `contacts.csv`, and `contacts.db` for you.
 - This demo only reads data. It does not create, change, or delete anything.
 
 ## Running the tests (optional)

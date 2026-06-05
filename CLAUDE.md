@@ -5,7 +5,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## What this is
 
 A deliberately tiny, read-only demo that pulls HubSpot contacts (and the companies
-each contact is linked to), prints a summary, and writes `contacts.csv`. It exists
+each contact is linked to), prints a summary, and writes both `contacts.csv` and a `contacts.db` SQLite file. It exists
 to be a clean, safe starting point for someone who is "vibe coding" — likely a
 beginner with little or no Python experience who is changing it with your help.
 
@@ -56,7 +56,7 @@ The flow in `main()` is a three-phase pipeline:
    (chunks of 100). Returns `{company_id: company_record}`.
 
 Then `map_contact` flattens each contact + its companies into a row, and
-`write_csv` / `print_summary` output the results.
+`write_csv`, `write_sqlite`, and `print_summary` output the results.
 
 Key things that span multiple functions:
 
@@ -66,7 +66,15 @@ Key things that span multiple functions:
   is the contract between the fetch phase and `map_contact`.
 - **`FIELDNAMES` is the single source of truth for CSV columns.** It must stay in lockstep
   with the dict `map_contact` returns. Adding/removing a column means editing both, plus the
-  README's column list and the assertions in `test_mapping.py`.
+  README's column list and the assertions in `test_mapping.py`. It also drives the SQLite
+  table schema — the same field names become the column names in `contacts.db`.
+- **Two outputs, different semantics.** `write_csv` overwrites `contacts.csv` with a
+  fresh snapshot of the current pull; `write_sqlite` upserts the same rows into
+  `contacts.db` (stdlib `sqlite3`, no dependency), matched on `contact_id`, so the
+  database accumulates across runs and is never dropped. Both consume the identical
+  rows from `map_contact`. Because the table is created once with
+  `CREATE TABLE IF NOT EXISTS`, changing `FIELDNAMES` later does not migrate an
+  existing `contacts.db` — delete the file and re-run to rebuild it.
 - **All HTTP goes through `_request`.** It centralizes auth headers, the 30s timeout, 429
   retry/back-off, and translation of 401/403/other failures into plain-English
   `HubSpotError` messages. `main()` catches `HubSpotError` and prints it. Reuse `_request`
@@ -78,7 +86,7 @@ Key things that span multiple functions:
   contributes no name. Both are documented in code and pinned by tests — change them only on
   purpose.
 - **Config:** the token is read from `.env` via `load_token`. `main()` rejects an empty token
-  and the placeholder string `paste-your-private-app-token-here`. `.env` and `*.csv` are
+  and the placeholder string `paste-your-private-app-token-here`. `.env`, `*.csv`, and `*.db` are
   gitignored.
 
 ## Extending it — ask before you build
