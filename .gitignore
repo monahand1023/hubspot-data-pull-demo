@@ -1,5 +1,7 @@
 # Secrets — never commit your token
 .env
+.env.local
+.env.*.local
 
 # Pulled data — never commit real records
 *.csv
