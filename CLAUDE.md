@@ -42,7 +42,8 @@ python -m pytest -v
 python -m pytest test_mapping.py::test_maps_contact_with_two_companies -v
 ```
 
-There is no build step, linter, or formatter configured.
+There is no build step, linter, or formatter configured. A GitHub Actions workflow
+(`.github/workflows/ci.yml`) runs the test suite on every push.
 
 ## Architecture (the big picture)
 

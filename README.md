@@ -1,5 +1,7 @@
 # Pull data from HubSpot (Python demo)
 
+[![CI](https://github.com/monahand1023/hubspot-data-pull-demo/actions/workflows/ci.yml/badge.svg)](https://github.com/monahand1023/hubspot-data-pull-demo/actions/workflows/ci.yml) [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue?logo=python&logoColor=white)](https://www.python.org/downloads/) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 A tiny, friendly example that connects to HubSpot, pulls your **contacts** and
 the **companies** each contact is linked to, prints a summary, and saves your
 data two ways: a `contacts.csv` you can open in Excel or Google Sheets, and a
@@ -259,6 +261,8 @@ tests in `test_api.py` are the place to encode what you learn.
 pip install pytest
 python -m pytest -v
 ```
+
+The same tests run automatically on every push (see the CI badge at the top).
 
 ## License
 
