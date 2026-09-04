@@ -92,6 +92,39 @@ def test_request_gives_up_after_repeated_429(monkeypatch):
     assert "rate-limiting" in str(exc.value).lower()
 
 
+def test_request_backs_off_longer_each_429_when_no_retry_after(monkeypatch):
+    waits = []
+    monkeypatch.setattr(pull_contacts.time, "sleep", waits.append)
+    _patch_requests(monkeypatch, [
+        FakeResponse(status_code=429),
+        FakeResponse(status_code=429),
+        FakeResponse(status_code=429),
+        FakeResponse(status_code=200, json_data={"ok": True}),
+    ])
+
+    assert _request("GET", "http://x", "token") == {"ok": True}
+    assert waits == [1, 2, 4]  # doubles each time HubSpot says "slow down"
+
+
+def test_request_honours_retry_after_header(monkeypatch):
+    waits = []
+    monkeypatch.setattr(pull_contacts.time, "sleep", waits.append)
+    _patch_requests(monkeypatch, [
+        FakeResponse(status_code=429, headers={"Retry-After": "7"}),
+        FakeResponse(status_code=200, json_data={}),
+    ])
+
+    _request("GET", "http://x", "token")
+    assert waits == [7]
+
+
+def test_request_default_allows_five_attempts(monkeypatch):
+    calls = _patch_requests(monkeypatch, lambda *a, **k: FakeResponse(status_code=429))
+    with pytest.raises(HubSpotError):
+        _request("GET", "http://x", "token")
+    assert len(calls) == 5
+
+
 def test_request_raises_on_other_error(monkeypatch):
     _patch_requests(monkeypatch, [FakeResponse(status_code=500, text="boom")])
     with pytest.raises(HubSpotError) as exc:

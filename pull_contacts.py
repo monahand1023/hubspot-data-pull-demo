@@ -43,13 +43,14 @@ def _headers(token):
     }
 
 
-def _request(method, url, token, *, params=None, json=None, max_retries=3):
+def _request(method, url, token, *, params=None, json=None, max_retries=5):
     """Make one HubSpot API call and return the parsed JSON.
 
     Translates the common failures into plain-English HubSpotError messages
-    and retries automatically when HubSpot asks us to slow down (HTTP 429).
+    and retries automatically when HubSpot asks us to slow down (HTTP 429),
+    waiting a little longer each time so a busy moment doesn't kill a long pull.
     """
-    for _ in range(max_retries):
+    for attempt in range(max_retries):
         try:
             response = requests.request(
                 method, url, headers=_headers(token), params=params, json=json, timeout=30
@@ -58,12 +59,12 @@ def _request(method, url, token, *, params=None, json=None, max_retries=3):
             raise HubSpotError(f"Could not reach HubSpot: {error}") from error
 
         if response.status_code == 429:
-            # Retry-After is usually a number of seconds, but can be missing,
-            # empty, or even a date. Fall back to a safe 1-second wait.
+            # HubSpot may say how long to wait (Retry-After, in seconds). If it
+            # doesn't, wait 1s, then 2s, 4s, 8s... before trying again.
             try:
-                wait_seconds = max(int(response.headers.get("Retry-After", "1") or "1"), 1)
+                wait_seconds = max(int(response.headers.get("Retry-After", "")), 1)
             except ValueError:
-                wait_seconds = 1
+                wait_seconds = 2 ** attempt
             time.sleep(wait_seconds)
             continue
 
