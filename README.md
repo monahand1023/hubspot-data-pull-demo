@@ -239,7 +239,7 @@ See the [HubSpot CRM API docs](https://developers.hubspot.com/docs/api/crm/under
 | `No HUBSPOT_TOKEN found.` | The script can't find your token. | Make sure you did Step 4 and saved the file as `.env`. |
 | `HubSpot rejected your token (401)` | The token is wrong or expired. | Recreate the token (Step 1) and update `.env`. |
 | `Your Private App is missing a scope (403)` | The app isn't allowed to read that data. | Add both scopes in Step 1, then run again. |
-| `HubSpot is rate-limiting this script (429)` | Too many requests too fast. The script already waited and retried five times. | Wait a minute and run it again. |
+| `HubSpot is rate-limiting this script (429)` | Too many requests too fast. The script already made five attempts, waiting longer each time. | Wait a minute and run it again. |
 
 ## Safety notes
 
