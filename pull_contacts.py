@@ -95,7 +95,12 @@ def _request(method, url, token, *, params=None, json=None, max_retries=5):
 
 
 def list_contacts(token, max_contacts=MAX_CONTACTS):
-    """Return up to `max_contacts` contacts, paging through HubSpot as needed."""
+    """Return up to `max_contacts` contacts, paging through HubSpot as needed.
+
+    Asking for `associations=companies` makes HubSpot include each contact's
+    linked company IDs in the same response, so there is no need for a
+    separate call per contact.
+    """
     contacts = []
     after = None
 
@@ -103,6 +108,7 @@ def list_contacts(token, max_contacts=MAX_CONTACTS):
         params = {
             "limit": min(100, max_contacts - len(contacts)),
             "properties": "firstname,lastname,email,phone",
+            "associations": "companies",
         }
         if after:
             params["after"] = after
@@ -117,21 +123,6 @@ def list_contacts(token, max_contacts=MAX_CONTACTS):
             break
 
     return contacts[:max_contacts]
-
-
-def get_company_ids_for_contact(token, contact_id):
-    """Return the IDs of companies associated with one contact.
-
-    Note: this makes one API call per contact. For much larger pulls you
-    could switch to HubSpot's batch-associations endpoint instead.
-    """
-    url = f"{HUBSPOT_API_BASE}/crm/v4/objects/contacts/{contact_id}/associations/companies"
-    data = _request("GET", url, token)
-    return [
-        str(result["toObjectId"])
-        for result in data.get("results", [])
-        if result.get("toObjectId") is not None
-    ]
 
 
 def batch_read_companies(token, company_ids):
@@ -155,6 +146,22 @@ def batch_read_companies(token, company_ids):
 
 
 # --- Turning raw HubSpot data into clean rows -------------------------------
+
+def company_ids_from_contact(contact):
+    """Pull the linked company IDs out of one raw HubSpot contact.
+
+    HubSpot lists the same company more than once when it carries more than
+    one label (e.g. "primary" and plain), so we keep each ID once, in the
+    order HubSpot gave them. Like map_contact, this does no network calls.
+    """
+    companies = (contact.get("associations") or {}).get("companies") or {}
+    company_ids = []
+    for result in companies.get("results", []):
+        company_id = result.get("id")
+        if company_id is not None and str(company_id) not in company_ids:
+            company_ids.append(str(company_id))
+    return company_ids
+
 
 def map_contact(contact, companies_by_id):
     """Turn one raw HubSpot contact (plus its companies) into a flat row.
@@ -317,9 +324,8 @@ def main():
 
         all_company_ids = []
         for contact in contacts:
-            company_ids = get_company_ids_for_contact(token, contact["id"])
-            contact["company_ids"] = company_ids
-            all_company_ids.extend(company_ids)
+            contact["company_ids"] = company_ids_from_contact(contact)
+            all_company_ids.extend(contact["company_ids"])
 
         companies_by_id = batch_read_companies(token, all_company_ids) if all_company_ids else {}
 

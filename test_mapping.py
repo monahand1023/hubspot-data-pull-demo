@@ -1,4 +1,4 @@
-from pull_contacts import map_contact
+from pull_contacts import company_ids_from_contact, map_contact
 
 
 def test_maps_contact_with_two_companies():
@@ -84,3 +84,28 @@ def test_company_id_not_in_companies_by_id_is_skipped():
     assert row["company_count"] == 2  # counts linked ids, even the missing one
     assert row["company_names"] == "Bombe Ltd"  # the missing company contributes no name
     assert row["primary_company_domain"] == ""  # first id (201) is missing -> no domain
+
+
+def test_company_ids_from_contact_dedupes_and_keeps_order():
+    contact = {
+        "id": "1",
+        "associations": {
+            "companies": {
+                "results": [
+                    {"id": "101", "type": "contact_to_company"},
+                    {"id": "101", "type": "contact_to_company_unlabeled"},  # same company, second label
+                    {"id": 102, "type": "contact_to_company_unlabeled"},    # numeric id -> string
+                ]
+            }
+        },
+    }
+    assert company_ids_from_contact(contact) == ["101", "102"]
+
+
+def test_company_ids_from_contact_with_no_associations():
+    assert company_ids_from_contact({"id": "2"}) == []
+    assert company_ids_from_contact({"id": "3", "associations": {}}) == []
+    assert company_ids_from_contact({"id": "4", "associations": None}) == []
+    assert company_ids_from_contact(
+        {"id": "5", "associations": {"companies": {"results": [{"type": "x"}]}}}
+    ) == []

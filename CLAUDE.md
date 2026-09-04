@@ -48,15 +48,14 @@ There is no build step, linter, or formatter configured. A GitHub Actions workfl
 ## Architecture (the big picture)
 
 Everything lives in one file, `pull_contacts.py`, organized into labelled sections.
-The flow in `main()` is a three-phase pipeline:
+The flow in `main()` is a two-phase pipeline:
 
-1. **`list_contacts`** — pages the `crm/v3/objects/contacts` endpoint until it hits the contact cap
-   (`MAX_CONTACTS`, default 100, overridable with `MAX_CONTACTS` in `.env`).
-2. **`get_company_ids_for_contact`** — called once **per contact** to find that contact's
-   associated company IDs. This is an intentional N+1 pattern: simple to read, but the main
-   thing to fix if someone wants larger/faster pulls (HubSpot has a batch-associations
-   endpoint). The trade-off is noted in the function's docstring.
-3. **`batch_read_companies`** — fetches all referenced companies in one batched call
+1. **`list_contacts`** — pages the `crm/v3/objects/contacts` endpoint until it hits the
+   contact cap (`MAX_CONTACTS`, default 100, overridable with `MAX_CONTACTS` in `.env`).
+   It asks for `associations=companies`, so every contact arrives with its linked company
+   IDs; the pure helper `company_ids_from_contact` pulls them out (deduplicated, because
+   HubSpot lists a company once per association label).
+2. **`batch_read_companies`** — fetches all referenced companies in one batched call
    (chunks of 100). Returns `{company_id: company_record}`.
 
 Then `map_contact` flattens each contact + its companies into a row, and
@@ -118,8 +117,8 @@ Good things to clarify:
   (e.g. `crm.objects.deals.read`). Confirm they can add it, and update README Step 1.
 - **Filtering rules:** e.g. "contacts with ≥1 company" — what's the exact condition, and keep
   or drop the rest?
-- **Scale:** if they want thousands of records, set `MAX_CONTACTS` in `.env` and consider
-  replacing the per-contact association call (phase 2) with the batch endpoint.
+- **Scale:** if they want thousands of records, set `MAX_CONTACTS` in `.env`. The pull is
+  already only two API calls per 100 contacts, so large pulls are fine, just slower.
 
 When you do extend: thread new fields through `map_contact`, update `FIELDNAMES`, add/adjust
 a test in `test_mapping.py`, and update the README (column list + any new setup step) so the

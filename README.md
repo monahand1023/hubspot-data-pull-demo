@@ -199,9 +199,8 @@ what the script does behind the scenes:
 
 ```mermaid
 flowchart TD
-    A["1. List your contacts<br/><i>name, email, phone</i>"] --> B["2. For each contact, find<br/>which companies it's linked to"]
-    B --> C["3. Look up all those companies<br/>in one batch <i>(name + website)</i>"]
-    C --> D["4. Combine everything into clean rows"]
+    A["1. List your contacts<br/><i>name, email, phone, and which<br/>companies each one is linked to</i>"] --> C["2. Look up all those companies<br/>in one batch <i>(name + website)</i>"]
+    C --> D["3. Combine everything into clean rows"]
     D --> E[/"contacts.csv"/]
     D --> F[("contacts.db")]
 ```

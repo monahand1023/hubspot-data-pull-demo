@@ -2,8 +2,8 @@
 
 No real HubSpot account or token is needed: we monkeypatch
 `requests.request` (and `time.sleep`) so the real _request / list_contacts /
-get_company_ids_for_contact / batch_read_companies code runs against canned
-responses. This covers everything except an actual live call.
+batch_read_companies code runs against canned responses. This covers
+everything except an actual live call.
 """
 
 import pytest
@@ -14,7 +14,6 @@ from pull_contacts import (
     HubSpotError,
     _request,
     batch_read_companies,
-    get_company_ids_for_contact,
     list_contacts,
 )
 
@@ -160,6 +159,8 @@ def test_list_contacts_pages_until_no_more(monkeypatch):
     assert contacts[-1]["id"] == "149"
     _, _, second_kwargs = calls[1]
     assert second_kwargs["params"]["after"] == "100"  # cursor forwarded to page 2
+    _, _, first_kwargs = calls[0]
+    assert first_kwargs["params"]["associations"] == "companies"  # company ids come inline
 
 
 def test_list_contacts_respects_max_contacts(monkeypatch):
@@ -173,18 +174,6 @@ def test_list_contacts_respects_max_contacts(monkeypatch):
 
     assert len(contacts) == 10
     assert len(calls) == 1  # stopped after the first page
-
-
-def test_get_company_ids_parses_and_filters(monkeypatch):
-    resp = FakeResponse(json_data={"results": [
-        {"toObjectId": 101},
-        {"toObjectId": 102},
-        {"toObjectId": None},  # filtered out
-        {"foo": "bar"},        # no toObjectId -> filtered out
-    ]})
-    _patch_requests(monkeypatch, [resp])
-
-    assert get_company_ids_for_contact("token", "1") == ["101", "102"]
 
 
 def test_batch_read_companies_returns_map(monkeypatch):
