@@ -168,9 +168,11 @@ contacts are matched on their HubSpot id, so re-running updates the people it al
 knows and adds new ones, without ever dropping data.
 
 Each row also records `last_pulled_at`, the time (UTC) that contact was last seen
-in a pull. Because nothing is ever deleted, that is how you spot people who have
-since disappeared from HubSpot: `python report.py` shows how many contacts were
-not part of the latest pull.
+in a pull. `python report.py` shows how many contacts weren't touched by the most
+recent pull — but that number isn't the same as "left HubSpot": it also includes
+anyone outside your current `MAX_CONTACTS` limit, and any older rows from before
+this column existed. Treat it as a starting point for investigation, not a
+confirmed list of departures.
 
 Peek at it from the terminal:
 
@@ -250,10 +252,13 @@ See the [HubSpot CRM API docs](https://developers.hubspot.com/docs/api/crm/under
 This is a proof-of-concept. The automated tests (`python -m pytest`) cover:
 
 - **`map_contact`** — turning raw HubSpot data into clean rows.
+- **`write_csv`** — the CSV encoding (Excel-safe accented names) and column layout.
 - **`write_sqlite`** — creating the table and upserting/accumulating rows.
 - **The HubSpot API helpers** — paging, associations, batch reads, and the
   401 / 403 / 429 error handling — using *faked* HTTP responses, so no account
   is needed.
+- **The `.env` settings** (`load_token`, `load_max_contacts`) — including
+  rejecting a bad `MAX_CONTACTS` value.
 - **`report.py`** — the summary queries.
 
 What has **not** been run yet is the whole thing against a real HubSpot account,

@@ -90,10 +90,12 @@ Key things that span multiple functions:
   example aggregate queries (`build_report` returns a dict; `print_report`/`main` display
   it). It deliberately lives outside `pull_contacts.py` to keep the pull script focused.
 - **Tests, and the one gap.** `test_mapping.py` (map_contact), `test_csv.py` (write_csv),
-  `test_database.py` (write_sqlite + summary), `test_report.py` (report queries), and `test_api.py` (the
-  network helpers, with `requests.request` and `time.sleep` monkeypatched — no live
-  account needed). The live HubSpot path has **not** been exercised end-to-end against a
-  real token yet; treat the API code as reference until validated with a real run.
+  `test_database.py` (write_sqlite + summary), `test_report.py` (report queries),
+  `test_config.py` (load_token + load_max_contacts, including bad `MAX_CONTACTS`
+  values), and `test_api.py` (the network helpers, with `requests.request` and
+  `time.sleep` monkeypatched — no live account needed). The live HubSpot path has
+  **not** been exercised end-to-end against a real token yet; treat the API code as
+  reference until validated with a real run.
 - **All HTTP goes through `_request`.** It centralizes auth headers, the 30s timeout, 429
   retry/back-off, and translation of 401/403/other failures into plain-English
   `HubSpotError` messages. `main()` catches `HubSpotError` and prints it. Reuse `_request`

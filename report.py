@@ -73,7 +73,10 @@ def print_report(report):
     print(f"  ...with at least one company: {report['contacts_with_a_company']}")
     if report["last_pull_at"]:
         print(f"  ...last pulled at: {report['last_pull_at']}")
-        print(f"  ...not seen in the latest pull: {report['missing_from_last_pull']}")
+        print(f"  ...not touched by the latest pull: {report['missing_from_last_pull']}")
+        print("     (this includes anyone outside your current MAX_CONTACTS limit, and any")
+        print("     older rows pulled before this column existed — not necessarily people")
+        print("     who left HubSpot)")
 
     print("\nTop company domains:")
     if report["top_company_domains"]:

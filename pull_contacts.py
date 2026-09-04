@@ -62,12 +62,14 @@ def _request(method, url, token, *, params=None, json=None, max_retries=5):
 
         if response.status_code == 429:
             # HubSpot may say how long to wait (Retry-After, in seconds). If it
-            # doesn't, wait 1s, then 2s, 4s, 8s... before trying again.
-            try:
-                wait_seconds = max(int(response.headers.get("Retry-After", "")), 1)
-            except ValueError:
-                wait_seconds = 2 ** attempt
-            time.sleep(wait_seconds)
+            # doesn't, wait 1s, then 2s, 4s, 8s... before trying again. Skip the
+            # wait entirely after the last attempt — there's nothing left to retry.
+            if attempt < max_retries - 1:
+                try:
+                    wait_seconds = max(int(response.headers.get("Retry-After", "")), 1)
+                except ValueError:
+                    wait_seconds = 2 ** attempt
+                time.sleep(wait_seconds)
             continue
 
         if response.status_code == 401:
@@ -218,7 +220,7 @@ def write_csv(rows, path="contacts.csv"):
 # --- Saving to a database ---------------------------------------------------
 
 def _sqlite_column_type(field):
-    """The SQLite column declaration for one FIELDNAMES entry."""
+    """The SQLite column declaration for one database column."""
     if field == "contact_id":
         return "TEXT PRIMARY KEY"
     if field == "company_count":
