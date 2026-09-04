@@ -34,8 +34,8 @@ python pull_contacts.py
 # Explore the pulled data (reads contacts.db; run pull_contacts.py first)
 python report.py
 
-# Tests (pytest is NOT in requirements.txt — install it separately)
-pip install pytest
+# Tests (requirements-dev.txt adds pytest on top of requirements.txt)
+pip install -r requirements-dev.txt
 python -m pytest -v
 
 # Run a single test

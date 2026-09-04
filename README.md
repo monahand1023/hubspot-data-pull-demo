@@ -258,7 +258,7 @@ tests in `test_api.py` are the place to encode what you learn.
 ## Running the tests (optional)
 
 ```bash
-pip install pytest
+pip install -r requirements-dev.txt
 python -m pytest -v
 ```
 
