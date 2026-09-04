@@ -50,8 +50,8 @@ There is no build step, linter, or formatter configured. A GitHub Actions workfl
 Everything lives in one file, `pull_contacts.py`, organized into labelled sections.
 The flow in `main()` is a three-phase pipeline:
 
-1. **`list_contacts`** — pages the `crm/v3/objects/contacts` endpoint until it hits
-   `MAX_CONTACTS` (default 100, near the top of the file).
+1. **`list_contacts`** — pages the `crm/v3/objects/contacts` endpoint until it hits the contact cap
+   (`MAX_CONTACTS`, default 100, overridable with `MAX_CONTACTS` in `.env`).
 2. **`get_company_ids_for_contact`** — called once **per contact** to find that contact's
    associated company IDs. This is an intentional N+1 pattern: simple to read, but the main
    thing to fix if someone wants larger/faster pulls (HubSpot has a batch-associations
@@ -100,7 +100,7 @@ Key things that span multiple functions:
   A company ID that's missing from `companies_by_id` still counts toward `company_count` but
   contributes no name. Both are documented in code and pinned by tests — change them only on
   purpose.
-- **Config:** the token is read from `.env` via `load_token`. `main()` rejects an empty token
+- **Config:** the token is read from `.env` via `load_token`; an optional `MAX_CONTACTS` override via `load_max_contacts` (rejects non-numeric or non-positive values with a `HubSpotError`). `main()` rejects an empty token
   and the placeholder string `paste-your-private-app-token-here`. `.env`, `*.csv`, and `*.db` are
   gitignored.
 
@@ -118,7 +118,7 @@ Good things to clarify:
   (e.g. `crm.objects.deals.read`). Confirm they can add it, and update README Step 1.
 - **Filtering rules:** e.g. "contacts with ≥1 company" — what's the exact condition, and keep
   or drop the rest?
-- **Scale:** if they want thousands of records, raise/remove `MAX_CONTACTS` and consider
+- **Scale:** if they want thousands of records, set `MAX_CONTACTS` in `.env` and consider
   replacing the per-contact association call (phase 2) with the batch endpoint.
 
 When you do extend: thread new fields through `map_contact`, update `FIELDNAMES`, add/adjust

@@ -15,7 +15,7 @@ from dotenv import load_dotenv
 
 # Where HubSpot lives, and a friendly default cap so the first run is fast.
 HUBSPOT_API_BASE = "https://api.hubapi.com"
-MAX_CONTACTS = 100  # Raise or remove this to pull more (see README).
+MAX_CONTACTS = 100  # Default cap so the first run is fast. Set MAX_CONTACTS in .env to change it.
 SUMMARY_PREVIEW = 10  # How many contacts to list on screen. The files hold everyone.
 
 # The columns we write to contacts.csv, in order.
@@ -283,6 +283,22 @@ def load_token():
     return os.environ.get("HUBSPOT_TOKEN", "").strip()
 
 
+def load_max_contacts():
+    """Read an optional MAX_CONTACTS from .env (or the environment).
+
+    Falls back to the default near the top of this file when it isn't set.
+    """
+    load_dotenv()
+    value = os.environ.get("MAX_CONTACTS", "").strip()
+    if not value:
+        return MAX_CONTACTS
+    if not value.isdigit() or int(value) < 1:
+        raise HubSpotError(
+            f"MAX_CONTACTS in .env must be a whole number of 1 or more (found '{value}')."
+        )
+    return int(value)
+
+
 # --- The overall flow -------------------------------------------------------
 
 def main():
@@ -294,8 +310,9 @@ def main():
         sys.exit(1)
 
     try:
-        print("Fetching contacts from HubSpot...")
-        contacts = list_contacts(token)
+        max_contacts = load_max_contacts()
+        print(f"Fetching up to {max_contacts} contacts from HubSpot...")
+        contacts = list_contacts(token, max_contacts)
         print(f"Found {len(contacts)} contact(s). Fetching their companies...")
 
         all_company_ids = []

@@ -44,7 +44,7 @@ flowchart LR
 Example of what you'll see when it runs:
 
 ```
-Fetching contacts from HubSpot...
+Fetching up to 100 contacts from HubSpot...
 Found 2 contact(s). Fetching their companies...
 
 Pulled 2 contact(s) from HubSpot:
@@ -220,7 +220,8 @@ things like:
 - "Only keep contacts that have at least one company."
 
 By default the script pulls at most 100 contacts so the first run is quick. To
-pull more, change `MAX_CONTACTS = 100` near the top of `pull_contacts.py`.
+pull more, add a line like `MAX_CONTACTS=500` to your `.env` file (there is a
+commented-out example in `.env.example`).
 
 HubSpot has many object types (contacts, companies, deals, tickets, and more).
 See the [HubSpot CRM API docs](https://developers.hubspot.com/docs/api/crm/understanding-the-crm).
