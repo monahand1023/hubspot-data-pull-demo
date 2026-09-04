@@ -85,8 +85,8 @@ Key things that span multiple functions:
 - **`report.py` is a separate, read-only reader.** It opens `contacts.db` and prints
   example aggregate queries (`build_report` returns a dict; `print_report`/`main` display
   it). It deliberately lives outside `pull_contacts.py` to keep the pull script focused.
-- **Tests, and the one gap.** `test_mapping.py` (map_contact), `test_database.py`
-  (write_sqlite + summary), `test_report.py` (report queries), and `test_api.py` (the
+- **Tests, and the one gap.** `test_mapping.py` (map_contact), `test_csv.py` (write_csv),
+  `test_database.py` (write_sqlite + summary), `test_report.py` (report queries), and `test_api.py` (the
   network helpers, with `requests.request` and `time.sleep` monkeypatched — no live
   account needed). The live HubSpot path has **not** been exercised end-to-end against a
   real token yet; treat the API code as reference until validated with a real run.

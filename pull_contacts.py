@@ -193,8 +193,13 @@ def map_contact(contact, companies_by_id):
 # --- Showing and saving the results -----------------------------------------
 
 def write_csv(rows, path="contacts.csv"):
-    """Write the mapped rows to a CSV file."""
-    with open(path, "w", newline="", encoding="utf-8") as handle:
+    """Write the mapped rows to a CSV file.
+
+    "utf-8-sig" adds a tiny invisible marker at the start of the file so Excel
+    on Windows knows it is UTF-8 and shows accented names (José) correctly.
+    Google Sheets and Python read it fine either way.
+    """
+    with open(path, "w", newline="", encoding="utf-8-sig") as handle:
         writer = csv.DictWriter(handle, fieldnames=FIELDNAMES)
         writer.writeheader()
         writer.writerows(rows)
