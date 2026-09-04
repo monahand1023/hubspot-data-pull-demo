@@ -94,3 +94,26 @@ def test_print_summary_reports_db_total(capsys):
     out = capsys.readouterr().out
     assert "57" in out               # DB total shown
     assert "2 pulled this run" in out  # current pull count shown
+
+
+def test_print_summary_shows_only_the_first_ten_contacts(capsys):
+    from pull_contacts import print_summary
+
+    rows = [_row(str(i), first_name=f"Person{i}") for i in range(12)]
+    print_summary(rows, "contacts.csv", "contacts.db", db_total=12)
+
+    out = capsys.readouterr().out
+    assert "Person0 " in out and "Person9 " in out
+    assert "Person10 " not in out
+    assert "...and 2 more" in out
+
+
+def test_print_summary_shows_everyone_when_ten_or_fewer(capsys):
+    from pull_contacts import print_summary
+
+    rows = [_row(str(i), first_name=f"Person{i}") for i in range(10)]
+    print_summary(rows, "contacts.csv", "contacts.db", db_total=10)
+
+    out = capsys.readouterr().out
+    assert "Person9 " in out
+    assert "more" not in out

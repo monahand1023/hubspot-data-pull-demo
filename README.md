@@ -53,7 +53,7 @@ Pulled 2 contact(s) from HubSpot:
   - Grace Hopper  |  grace@example.com  |  companies: (no companies)
 
 Saved 2 row(s) to contacts.csv.
-contacts.db now holds 2 contact(s) total (2 from this run).
+contacts.db now holds 2 contact(s) total (2 pulled this run).
 ```
 
 ## What you need
@@ -152,6 +152,8 @@ You'll see a summary printed on screen, and a new `contacts.csv` file in the
 folder. Open it in Excel or Google Sheets. The CSV has a column for each of:
 the HubSpot contact id, first name, last name, email, phone, number of
 associated companies, company name(s), and the primary company's domain.
+
+The screen shows the first 10 contacts as a preview; the CSV always has everyone.
 
 If your HubSpot account doesn't have any contacts yet, the script still finishes
 successfully — you'll just see `Pulled 0 contact(s)` and a CSV with only its

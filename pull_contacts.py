@@ -16,6 +16,7 @@ from dotenv import load_dotenv
 # Where HubSpot lives, and a friendly default cap so the first run is fast.
 HUBSPOT_API_BASE = "https://api.hubapi.com"
 MAX_CONTACTS = 100  # Raise or remove this to pull more (see README).
+SUMMARY_PREVIEW = 10  # How many contacts to list on screen. The files hold everyone.
 
 # The columns we write to contacts.csv, in order.
 FIELDNAMES = [
@@ -256,11 +257,14 @@ def write_sqlite(rows, path="contacts.db"):
 def print_summary(rows, csv_path="contacts.csv", db_path="contacts.db", db_total=None):
     """Print a short, readable summary to the screen."""
     print(f"\nPulled {len(rows)} contact(s) from HubSpot:\n")
-    for row in rows:
+    for row in rows[:SUMMARY_PREVIEW]:
         name = f"{row['first_name']} {row['last_name']}".strip() or "(no name)"
         email = row["email"] or "(no email)"
         companies = row["company_names"] or "(no companies)"
         print(f"  - {name}  |  {email}  |  companies: {companies}")
+    hidden = len(rows) - SUMMARY_PREVIEW
+    if hidden > 0:
+        print(f"  ...and {hidden} more (open {csv_path} to see everyone).")
     print(f"\nSaved {len(rows)} row(s) to {csv_path}.")
     if db_total is None:
         print(f"Upserted {len(rows)} row(s) into {db_path}.\n")
