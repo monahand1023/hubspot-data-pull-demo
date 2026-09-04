@@ -56,3 +56,16 @@ def test_build_report_handles_empty_database(tmp_path):
     assert report["contacts_with_a_company"] == 0
     assert report["top_company_domains"] == []
     assert report["most_connected_contacts"] == []
+    assert report["last_pull_at"] is None
+    assert report["missing_from_last_pull"] == 0
+
+
+def test_build_report_counts_contacts_missing_from_latest_pull(tmp_path):
+    db = tmp_path / "t.db"
+    write_sqlite([_row("1"), _row("2")], db, pulled_at="2026-09-01T00:00:00+00:00")
+    write_sqlite([_row("2")], db, pulled_at="2026-09-02T00:00:00+00:00")  # "1" gone from HubSpot
+
+    report = build_report(db)
+
+    assert report["last_pull_at"] == "2026-09-02T00:00:00+00:00"
+    assert report["missing_from_last_pull"] == 1

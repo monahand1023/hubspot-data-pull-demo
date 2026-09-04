@@ -44,6 +44,16 @@ def build_report(path="contacts.db"):
                 "ORDER BY company_count DESC, contact_id LIMIT 5"
             ).fetchall()
         ]
+        last_pull = connection.execute(
+            "SELECT MAX(last_pulled_at) FROM contacts"
+        ).fetchone()[0]
+        missing_from_last_pull = 0
+        if last_pull:
+            missing_from_last_pull = connection.execute(
+                "SELECT COUNT(*) FROM contacts "
+                "WHERE last_pulled_at IS NULL OR last_pulled_at < ?",
+                (last_pull,),
+            ).fetchone()[0]
     finally:
         connection.close()
 
@@ -52,6 +62,8 @@ def build_report(path="contacts.db"):
         "contacts_with_a_company": with_company,
         "top_company_domains": top_domains,
         "most_connected_contacts": most_connected,
+        "last_pull_at": last_pull,
+        "missing_from_last_pull": missing_from_last_pull,
     }
 
 
@@ -59,6 +71,9 @@ def print_report(report):
     """Print a report dict (from build_report) in a friendly way."""
     print(f"\nContacts in the database: {report['total_contacts']}")
     print(f"  ...with at least one company: {report['contacts_with_a_company']}")
+    if report["last_pull_at"]:
+        print(f"  ...last pulled at: {report['last_pull_at']}")
+        print(f"  ...not seen in the latest pull: {report['missing_from_last_pull']}")
 
     print("\nTop company domains:")
     if report["top_company_domains"]:
@@ -84,7 +99,7 @@ def main(path="contacts.db"):
     try:
         report = build_report(path)
     except sqlite3.OperationalError:
-        print(f"{path} exists but has no contacts table yet. Run 'python pull_contacts.py' first.")
+        print(f"{path} isn't ready yet. Run 'python pull_contacts.py' first; it creates (and upgrades) the database.")
         sys.exit(1)
     print_report(report)
 

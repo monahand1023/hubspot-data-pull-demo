@@ -167,6 +167,11 @@ the CSV, which is rewritten as a fresh snapshot every run, the database **accumu
 contacts are matched on their HubSpot id, so re-running updates the people it already
 knows and adds new ones, without ever dropping data.
 
+Each row also records `last_pulled_at`, the time (UTC) that contact was last seen
+in a pull. Because nothing is ever deleted, that is how you spot people who have
+since disappeared from HubSpot: `python report.py` shows how many contacts were
+not part of the latest pull.
+
 Peek at it from the terminal:
 
 ```bash

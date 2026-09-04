@@ -5,6 +5,7 @@ bottom to see the overall flow, then read the helpers above it.
 """
 
 import csv
+from datetime import datetime, timezone
 import os
 import sqlite3
 import sys
@@ -225,34 +226,55 @@ def _sqlite_column_type(field):
     return "TEXT"
 
 
-def write_sqlite(rows, path="contacts.db"):
+def _add_column_if_missing(connection, column, column_type):
+    """Add a column to the contacts table when an older contacts.db lacks it.
+
+    Databases created before `last_pulled_at` existed keep every row; they
+    just gain the new column (empty for contacts not seen since).
+    """
+    existing = [info[1] for info in connection.execute("PRAGMA table_info(contacts)")]
+    if column not in existing:
+        connection.execute(f"ALTER TABLE contacts ADD COLUMN {column} {column_type}")
+
+
+def write_sqlite(rows, path="contacts.db", pulled_at=None):
     """Upsert the mapped rows into a local SQLite database.
 
     Creates contacts.db (and a `contacts` table whose columns come from
-    FIELDNAMES) if they don't exist yet, then inserts each row — updating any
-    contact we've seen before, matched on contact_id. Nothing is ever dropped,
-    so the database accumulates everyone you have ever pulled. Compare this with
-    contacts.csv, which is a fresh snapshot of only the latest run.
+    FIELDNAMES plus `last_pulled_at`) if they don't exist yet, then inserts
+    each row — updating any contact we've seen before, matched on contact_id.
+    Nothing is ever dropped, so the database accumulates everyone you have ever
+    pulled. Compare this with contacts.csv, which is a fresh snapshot of only
+    the latest run.
+
+    Every row also gets a `last_pulled_at` timestamp (UTC). That lets you spot
+    contacts that stopped appearing in HubSpot without deleting anything.
 
     Returns the total number of contacts now stored in the database.
     """
+    if pulled_at is None:
+        pulled_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+    all_fields = FIELDNAMES + ["last_pulled_at"]
     columns_sql = ", ".join(
-        f"{field} {_sqlite_column_type(field)}" for field in FIELDNAMES
+        f"{field} {_sqlite_column_type(field)}" for field in all_fields
     )
-    placeholders = ", ".join("?" for _ in FIELDNAMES)
+    placeholders = ", ".join("?" for _ in all_fields)
     updates_sql = ", ".join(
-        f"{field}=excluded.{field}" for field in FIELDNAMES if field != "contact_id"
+        f"{field}=excluded.{field}" for field in all_fields if field != "contact_id"
     )
     insert_sql = (
-        f"INSERT INTO contacts ({', '.join(FIELDNAMES)}) VALUES ({placeholders}) "
+        f"INSERT INTO contacts ({', '.join(all_fields)}) VALUES ({placeholders}) "
         f"ON CONFLICT(contact_id) DO UPDATE SET {updates_sql}"
     )
 
     connection = sqlite3.connect(path)
     try:
         connection.execute(f"CREATE TABLE IF NOT EXISTS contacts ({columns_sql})")
+        _add_column_if_missing(connection, "last_pulled_at", "TEXT")
         connection.executemany(
-            insert_sql, [[row[field] for field in FIELDNAMES] for row in rows]
+            insert_sql,
+            [[row[field] for field in FIELDNAMES] + [pulled_at] for row in rows],
         )
         connection.commit()
         total = connection.execute("SELECT COUNT(*) FROM contacts").fetchone()[0]

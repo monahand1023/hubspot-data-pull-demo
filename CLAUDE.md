@@ -70,17 +70,22 @@ Key things that span multiple functions:
 - **`FIELDNAMES` is the single source of truth for CSV columns.** It must stay in lockstep
   with the dict `map_contact` returns. Adding/removing a column means editing both, plus the
   README's column list and the assertions in `test_mapping.py`. It also drives the SQLite
-  table schema — the same field names become the column names in `contacts.db`.
+  table schema — the same field names become the column names in `contacts.db`, plus one
+  database-only column, `last_pulled_at`, that `write_sqlite` stamps itself (it is *not* in
+  `FIELDNAMES` or the CSV; keep it that way).
 - **Two outputs, different semantics.** `write_csv` overwrites `contacts.csv` with a
   fresh snapshot of the current pull; `write_sqlite` upserts the same rows into
   `contacts.db` (stdlib `sqlite3`, no dependency), matched on `contact_id`, so the
   database accumulates across runs and is never dropped. Both consume the identical
   rows from `map_contact`. Because the table is created once with
   `CREATE TABLE IF NOT EXISTS`, changing `FIELDNAMES` later does not migrate an
-  existing `contacts.db` — delete the file and re-run to rebuild it.
+  existing `contacts.db` — delete the file and re-run to rebuild it. The one exception is
+  `last_pulled_at`: `_add_column_if_missing` adds it to older databases in place, so
+  upgrading never loses rows.
   `write_sqlite` returns the total number of rows now in the table, which `main`
   passes to `print_summary` so the summary distinguishes the accumulating DB
-  total from the per-run CSV count.
+  total from the per-run CSV count. `report.py` uses `last_pulled_at` to count contacts
+  missing from the latest pull.
 - **`report.py` is a separate, read-only reader.** It opens `contacts.db` and prints
   example aggregate queries (`build_report` returns a dict; `print_report`/`main` display
   it). It deliberately lives outside `pull_contacts.py` to keep the pull script focused.
