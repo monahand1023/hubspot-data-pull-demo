@@ -7,7 +7,11 @@ the **companies** each contact is linked to, prints a summary, and saves your
 data two ways: a `contacts.csv` you can open in Excel or Google Sheets, and a
 `contacts.db` database that grows a little with every run.
 
-It only **reads** data. It never changes anything in your HubSpot account.
+The core script, `pull_contacts.py`, only **reads** data — it never changes
+anything in your HubSpot account. The repo also includes a few optional
+bonus scripts (tickets instead of contacts, and one that writes) — see
+[Bonus scripts: tickets](#bonus-scripts-tickets) below. Each one says clearly
+whether it reads or writes.
 
 > **Who this is for:** anyone — no coding experience required. If you're building
 > with an AI assistant ("vibe coding"), this is a clean, safe starting point you
@@ -232,6 +236,45 @@ commented-out example in `.env.example`).
 HubSpot has many object types (contacts, companies, deals, tickets, and more).
 See the [HubSpot CRM API docs](https://developers.hubspot.com/docs/api/crm/understanding-the-crm).
 
+## Bonus scripts: tickets
+
+The repo also includes three small scripts that work with HubSpot **tickets**
+instead of contacts. They follow the same style as `pull_contacts.py` (plain
+English comments, `main()` at the bottom, one pure function that's unit
+tested), but two of them write to your HubSpot account, so read the "what it
+does" line for each before you run it.
+
+| Script | Reads or writes? | What it does |
+|---|---|---|
+| `pull_tickets.py` | Reads | Pages through your tickets and saves them to `tickets.csv` and `tickets.db`, the same way `pull_contacts.py` does for contacts. |
+| `create_demo_ticket.py` | **Writes** | Creates exactly **one** test ticket, and only when you pass `--confirm`. It never updates or deletes anything else in your account. |
+| `classify_ticket.py` | Reads, or **writes** with `--ticket-id` | Asks an AI model to suggest a priority and category for a ticket's text. By default it just prints the suggestion. Pass `--ticket-id <id>` to also save that suggestion back onto the ticket. |
+
+**Extra setup for these scripts:**
+
+1. **Ticket scopes.** Your Private App (Step 1) needs `crm.objects.tickets.read`
+   to run `pull_tickets.py` or `classify_ticket.py`, and `crm.objects.tickets.write`
+   to run `create_demo_ticket.py` or `classify_ticket.py --ticket-id`. Add
+   whichever ones you need under Scopes, then click **Update** at the top of
+   the Private App page (this re-issues the token — copy the new value into
+   `.env` if it changed).
+2. **An Anthropic API key**, if you want to run `classify_ticket.py`. Get one
+   at [console.anthropic.com](https://console.anthropic.com/), then add it to
+   `.env` as `ANTHROPIC_API_KEY=sk-ant-...` (see the commented-out example in
+   `.env.example`).
+3. **A custom `ai_category` property**, only if you want `classify_ticket.py
+   --ticket-id` to save the suggested *category* (priority alone works
+   without this step, since HubSpot ships a `hs_ticket_priority` field by
+   default). In HubSpot, go to **Settings → Properties**, pick the **Ticket**
+   object, click **Create property**, name it `ai_category`, give it type
+   **Single-line text**, and save. Private App tokens can't create properties
+   through the API, so this one step has to happen in the UI.
+
+Each of these scripts has its own `--help` text and its own tests
+(`test_pull_tickets.py`, `test_create_demo_ticket.py`,
+`test_classify_ticket.py`) if you want to see exactly how they behave before
+running them against real data.
+
 ## Troubleshooting
 
 | What you see | What it means | Fix |
@@ -245,7 +288,17 @@ See the [HubSpot CRM API docs](https://developers.hubspot.com/docs/api/crm/under
 
 - **Never commit or share your `.env` file or token.** This repo already ignores
   `.env`, `contacts.csv`, and `contacts.db` for you.
-- This demo only reads data. It does not create, change, or delete anything.
+- `pull_contacts.py` and `pull_tickets.py` only read data. They never create,
+  change, or delete anything in your HubSpot account.
+- `create_demo_ticket.py` writes, but narrowly: it creates exactly one new
+  ticket, only when you pass `--confirm`, and never touches any existing
+  record.
+- `classify_ticket.py` only writes if you pass `--ticket-id`, and even then it
+  only updates that one ticket's priority/category fields — it never creates
+  or deletes tickets.
+- None of the scripts in this repo update or delete contacts, companies, or
+  any object other than the one ticket you explicitly asked to create or
+  update.
 
 ## What's tested (and what isn't yet)
 
@@ -260,12 +313,23 @@ This is a proof-of-concept. The automated tests (`python -m pytest`) cover:
 - **The `.env` settings** (`load_token`, `load_max_contacts`) — including
   rejecting a bad `MAX_CONTACTS` value.
 - **`report.py`** — the summary queries.
+- **`pull_tickets.py`** — the same style of coverage as `pull_contacts.py`:
+  the pure mapping function, CSV/SQLite output, and the paging/error-handling
+  helpers, all against faked HTTP responses.
+- **`create_demo_ticket.py`** — the `--confirm` gate, and that it builds and
+  sends exactly one ticket-creation request.
+- **`classify_ticket.py`** — the prompt-building and response-parsing logic,
+  using a faked LLM response (so no Anthropic account is needed to run the
+  tests), plus the HubSpot read/write calls against faked HTTP responses.
 
-What has **not** been run yet is the whole thing against a real HubSpot account,
-end-to-end — that needs a real token. So treat the API code as "this is how you'd
-build it," and do one live run (Steps 1–5 above) to confirm it works against your
-actual data before relying on it. If something there needs adjusting, the faked
-tests in `test_api.py` are the place to encode what you learn.
+`pull_contacts.py`, `pull_tickets.py`, and `create_demo_ticket.py --confirm`
+have also been run live against a real HubSpot account, end-to-end, so treat
+those as proven. `classify_ticket.py` has only been exercised with the faked
+tests above — its
+`--ticket-id` write-back path additionally needs the `ai_category` custom
+property to exist first (see "Bonus scripts: tickets"), which is a one-time
+manual step, so try that one live before trusting it on an account that
+doesn't have the property yet.
 
 ## Running the tests (optional)
 
